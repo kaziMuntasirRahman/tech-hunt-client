@@ -10,12 +10,16 @@ import useAxiosSecure from "../hooks/useAxiosSecure";
 const Cart = ({ cart, index }) => {
   const { user } = useContext(AuthContext)
   const axiosSecure = useAxiosSecure()
-  const { _id, name, description, image, reviews, upvotes, tags } = cart;
+  const { _id, name, image } = cart;
+  const description = cart.description || "";
+  const reviews = cart.reviews || [];
+  const upvotes = cart.upvotes || [];
+  const tags = cart.tags || [];
   const [isUpvoted, setIsUpvoted] = useState(false)
   const [upvoteCount, setUpvoteCount] = useState(upvotes?.length || 0)
 
   useEffect(() => {
-    setIsUpvoted(upvotes.includes(user?.email))
+    setIsUpvoted(user?.email ? upvotes.includes(user.email) : false)
     setUpvoteCount(upvotes?.length || 0)
   }, [user, upvotes])
 
@@ -37,6 +41,7 @@ const Cart = ({ cart, index }) => {
         }
         return;
       });
+      return;
     }
     // console.log("Upvote Request received for the product with id:", _id)
     try {
@@ -45,14 +50,14 @@ const Cart = ({ cart, index }) => {
         const audio = new Audio('/assets/sound/upvote.wav')
         audio.play()
         console.log(response.data.message)
-        setIsUpvoted(!isUpvoted)
-        setUpvoteCount(upvoteCount + 1)
+        setIsUpvoted(true)
+        setUpvoteCount(count => count + 1)
       } else if (!response.data.upvoted) {
         const audio = new Audio('/assets/sound/un_upvote.wav')
         audio.play()
         console.log(response.data.message)
-        setIsUpvoted(!isUpvoted)
-        setUpvoteCount(upvoteCount - 1)
+        setIsUpvoted(false)
+        setUpvoteCount(count => Math.max(0, count - 1))
       }
     } catch (err) {
       console.log(err.message)
@@ -65,7 +70,7 @@ const Cart = ({ cart, index }) => {
   return (
     <div className="p-4 flex items-center gap-4 rounded-2xl bg-white hover:bg-slate-50 transition-all ease-in">
       <div className="size-12 shrink-0 object-cover rounded-xl skeleton">
-        <img src={image} className="h-full w-full shrink-0 object-cover rounded-xl z-10" />
+        <img src={image} alt={name ? `${name} logo` : "Product logo"} loading="lazy" className="h-full w-full shrink-0 object-cover rounded-xl z-10" />
       </div>
       {/* description section */}
       <section className="flex flex-col gap-1">
@@ -78,14 +83,17 @@ const Cart = ({ cart, index }) => {
             :
             <p className="text-[#344054]">{description}</p>
         }
-        <div id="tags" className="flex items-center gap-2">
-          <BsTags />
-          <p className="hover:underline cursor-pointer">{tags[0]}</p>
-          <BsDot />
-          <p className="hover:underline cursor-pointer">{tags[1]}</p>
-          <BsDot />
-          <p className="hover:underline cursor-pointer">{tags[2]}</p>
-        </div>
+        {tags.length > 0 && (
+          <div id="tags" className="flex items-center gap-2">
+            <BsTags />
+            {tags.slice(0, 3).map((tag, tagIndex) => (
+              <span key={tag} className="flex items-center gap-2">
+                {tagIndex > 0 && <BsDot />}
+                <p className="hover:underline cursor-pointer">{tag}</p>
+              </span>
+            ))}
+          </div>
+        )}
       </section>
       {/* comment button */}
       <Link to={`/products/${_id}#public-review`} className="ml-auto size-[52px] min-w-[52] shrink-0 rounded-xl border-2 border-gray-200 hover:border-[#FF6154] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center text-sm">
