@@ -2,6 +2,12 @@ import Cart from "./Cart";
 import useProducts from "../hooks/useProducts";
 import { useEffect, useMemo, useState } from "react";
 
+const averageRatingOf = (product) => {
+  const reviews = product.reviews || []
+  if (reviews.length === 0) return 0
+  return reviews.reduce((sum, review) => sum + (review.rating || 0), 0) / reviews.length
+}
+
 const FeaturedProducts = () => {
   const { products, isLoading } = useProducts()
   const [featuredProducts, setFeaturedProducts] = useState([])
@@ -33,6 +39,7 @@ const FeaturedProducts = () => {
     })
     return [...filtered].sort((a, b) => {
       if (sortBy === "reviews") return (b.reviews?.length || 0) - (a.reviews?.length || 0)
+      if (sortBy === "rating") return averageRatingOf(b) - averageRatingOf(a)
       if (sortBy === "name") return (a.name || "").localeCompare(b.name || "")
       return (b.upvotes?.length || 0) - (a.upvotes?.length || 0)
     })
@@ -61,12 +68,18 @@ const FeaturedProducts = () => {
         <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="select select-bordered" aria-label="Sort featured products">
           <option value="upvotes">Most upvoted</option>
           <option value="reviews">Most reviewed</option>
+          <option value="rating">Highest rated</option>
           <option value="name">Name (A-Z)</option>
         </select>
         {(search || selectedTag !== "All" || sortBy !== "upvotes") && (
           <button onClick={clearFilters} className="btn btn-ghost btn-sm">Clear filters</button>
         )}
       </div>
+      {!isLoading && (
+        <p className="text-sm text-gray-500 mb-4 ml-10">
+          Showing {visibleProducts.length} of {featuredProducts.length} featured product{featuredProducts.length === 1 ? "" : "s"}
+        </p>
+      )}
       {isLoading ? (
         <p className="text-center text-gray-500 py-10">Loading featured products...</p>
       ) : visibleProducts.length === 0 ? (
